@@ -5,6 +5,7 @@ Robert Price introduced A277927, and Colin Barker conjectured the formulas.
 Source: https://oeis.org/A277927
 -/
 
+-- Follows the merged proof by @eliayousf (twin even/odd phases, then the recurrence and generating function).
 namespace A277927Proof
 
 open OMA.S_oeis_a277927 PowerSeries
@@ -79,23 +80,12 @@ private theorem odd_value (n : ℕ) (hn : 1 < n) (ho : Odd n) :
 
 private theorem recurrence_rat (n : ℕ) (hn : 5 < n) :
     (a n : ℚ) = 101 * a (n - 2) - 100 * a (n - 4) := by
-  rcases Nat.even_or_odd n with he | ho
-  · have h₂ : Even (n - 2) := by
-      obtain ⟨k, hk⟩ := he
-      exact ⟨k - 1, by omega⟩
-    have h₄ : Even (n - 4) := by
-      obtain ⟨k, hk⟩ := he
-      exact ⟨k - 2, by omega⟩
-    rw [even_value _ (by omega) he, even_value _ (by omega) h₂, even_value _ (by omega) h₄]
+  rcases Nat.even_or_odd n with ⟨k, hk⟩ | ⟨k, hk⟩
+  · rw [even_value n (by omega) ⟨k, hk⟩, even_value _ (by omega) ⟨k - 1, by omega⟩,
+      even_value _ (by omega) ⟨k - 2, by omega⟩]
     norm_num
-  · have h₂ : Odd (n - 2) := by
-      obtain ⟨k, hk⟩ := ho
-      exact ⟨k - 1, by omega⟩
-    have h₄ : Odd (n - 4) := by
-      obtain ⟨k, hk⟩ := ho
-      exact ⟨k - 2, by omega⟩
-    rw [odd_value _ (by omega) ho, odd_value _ (by omega) h₂, odd_value _ (by omega) h₄]
-    rw [show n + 1 = (n - 4 + 1) + 4 by omega,
+  · rw [odd_value n (by omega) ⟨k, hk⟩, odd_value _ (by omega) ⟨k - 1, by omega⟩,
+      odd_value _ (by omega) ⟨k - 2, by omega⟩, show n + 1 = (n - 4 + 1) + 4 by omega,
       show n - 2 + 1 = (n - 4 + 1) + 2 by omega, pow_add, pow_add]
     ring
 
@@ -107,32 +97,13 @@ private theorem generating_function :
   change A = N * D⁻¹
   suffices h : A * D = N by
     rw [← h, mul_assoc, PowerSeries.mul_inv_cancel _ (by simp [D]), mul_one]
-  have hC (k : ℕ) : C (k : ℚ) = (k : ℚ⟦X⟧) := map_natCast C k
-  have h₁₀₀ : C (100 : ℚ) = (100 : ℚ⟦X⟧) := hC 100
-  have h₁₀₁ : C (101 : ℚ) = (101 : ℚ⟦X⟧) := hC 101
-  have h₁₀₀₀ : C (1000 : ℚ) = (1000 : ℚ⟦X⟧) := hC 1000
-  have h₁₀₁₀ : C (1010 : ℚ) = (1010 : ℚ⟦X⟧) := hC 1010
-  have hleft : A * D = A - C 101 * (X ^ 2 * A) + C 100 * (X ^ 4 * A) := by
-    rw [h₁₀₀, h₁₀₁]
-    dsimp [D]
-    ring
-  have hright : N = 1 + X - C 101 * X ^ 2 + C 1010 * X ^ 3 + C 100 * X ^ 4 -
-      C 1000 * X ^ 5 := by
-    rw [h₁₀₀, h₁₀₁, h₁₀₀₀, h₁₀₁₀]
-  rw [hleft, hright]
+  rw [show A * D = A - C 101 * (X ^ 2 * A) + C 100 * (X ^ 4 * A) by simp only [map_ofNat, D]; ring,
+    show N = 1 + X - C 101 * X ^ 2 + C 1010 * X ^ 3 + C 100 * X ^ 4 - C 1000 * X ^ 5 by
+      simp only [map_ofNat, N]]
   ext n
   by_cases hn : 5 < n
-  · have h₂ : 2 ≤ n := by omega
-    have h₄ : 4 ≤ n := by omega
-    have hn₀ : n ≠ 0 := by omega
-    have hn₁ : n ≠ 1 := by omega
-    have hn₂ : n ≠ 2 := by omega
-    have hn₃ : n ≠ 3 := by omega
-    have hn₄ : n ≠ 4 := by omega
-    have hn₅ : n ≠ 5 := by omega
-    simp only [map_add, map_sub, coeff_C_mul, coeff_X_pow_mul', if_pos h₂, if_pos h₄,
-      coeff_X, coeff_one, coeff_X_pow, if_neg hn₀, if_neg hn₁, if_neg hn₂, if_neg hn₃,
-      if_neg hn₄, if_neg hn₅, mul_zero, add_zero, sub_zero, A, coeff_mk]
+  · simp (disch := omega) only [map_add, map_sub, coeff_C_mul, coeff_X_pow_mul', if_pos,
+      coeff_X, coeff_one, coeff_X_pow, if_neg, mul_zero, add_zero, sub_zero, A, coeff_mk]
     linarith [recurrence_rat n hn]
   · have a₀ : a 0 = 1 := by decide
     have a₁ : a 1 = 1 := by decide
