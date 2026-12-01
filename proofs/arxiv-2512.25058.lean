@@ -3,64 +3,23 @@ import Mathlib
 
 open OMA.S_arxiv_2512_25058
 
+-- Same reduction as the merged proof by @caa1982 (split d by parity and turn each ceiling/floor
+-- comparison into a real inequality), done once for all d: the four real conditions are rewritten
+-- as integer comparisons with ⌈e₀ / 2⌉, ⌈(e₁ - 1) / 2⌉, ⌊e₀ / 2⌋, ⌊(e₁ + 1) / 2⌋, which |e₀ - e₁| ≤ 1
+-- keeps within one of each other, and omega closes both parity cases.
 theorem OMA.solution : type_of% @OMA.S_arxiv_2512_25058.main := by
   intro e₀ e₁ he d _
   rw [abs_le] at he
-  obtain ⟨m, hm | hm⟩ := Int.even_or_odd' d
-  · subst hm
-    have hev : Even (2 * m) := even_two_mul m
-    have hno : ¬ Odd (2 * m) := Int.not_odd_iff_even.2 hev
-    have a1 : 2 * ⌈e₀ / 2⌉ ≤ 2 * m ↔ e₀ ≤ ((2 * m : ℤ) : ℝ) := by
-      rw [show (2 * ⌈e₀ / 2⌉ ≤ 2 * m) ↔ ⌈e₀ / 2⌉ ≤ m by omega, Int.ceil_le]
-      push_cast; constructor <;> intro h <;> linarith
-    have a2 : 2 * ⌈(e₁ - 1) / 2⌉ + 1 ≤ 2 * m ↔ e₁ ≤ 2 * (m : ℝ) - 1 := by
-      rw [show (2 * ⌈(e₁ - 1) / 2⌉ + 1 ≤ 2 * m) ↔ ⌈(e₁ - 1) / 2⌉ ≤ m - 1 by omega, Int.ceil_le]
-      push_cast; constructor <;> intro h <;> linarith
-    have b1 : 2 * ⌊e₀ / 2⌋ + 2 ≤ 2 * m ↔ e₀ < ((2 * m : ℤ) : ℝ) := by
-      rw [show (2 * ⌊e₀ / 2⌋ + 2 ≤ 2 * m) ↔ ⌊e₀ / 2⌋ < m by omega, Int.floor_lt]
-      push_cast; constructor <;> intro h <;> linarith
-    have b2 : 2 * ⌊(e₁ + 1) / 2⌋ + 1 ≤ 2 * m ↔ e₁ < 2 * (m : ℝ) - 1 := by
-      rw [show (2 * ⌊(e₁ + 1) / 2⌋ + 1 ≤ 2 * m) ↔ ⌊(e₁ + 1) / 2⌋ < m by omega, Int.floor_lt]
-      push_cast; constructor <;> intro h <;> linarith
-    rw [min_le_iff, min_le_iff, a1, a2, b1, b2]
-    push_cast at *
-    constructor
-    · constructor
-      · rintro (h | h)
-        · exact ⟨fun _ => h, fun h' => absurd h' hno⟩
-        · exact ⟨fun _ => by linarith, fun h' => absurd h' hno⟩
-      · rintro ⟨h, -⟩; exact Or.inl (h hev)
-    · constructor
-      · rintro (h | h)
-        · exact ⟨fun _ => h, fun h' => absurd h' hno⟩
-        · exact ⟨fun _ => by linarith, fun h' => absurd h' hno⟩
-      · rintro ⟨h, -⟩; exact Or.inl (h hev)
-  · subst hm
-    have hod : Odd (2 * m + 1) := odd_two_mul_add_one m
-    have hne : ¬ Even (2 * m + 1) := Int.not_even_iff_odd.2 hod
-    have a1 : 2 * ⌈e₀ / 2⌉ ≤ 2 * m + 1 ↔ e₀ ≤ 2 * (m : ℝ) := by
-      rw [show (2 * ⌈e₀ / 2⌉ ≤ 2 * m + 1) ↔ ⌈e₀ / 2⌉ ≤ m by omega, Int.ceil_le]
-      constructor <;> intro h <;> linarith
-    have a2 : 2 * ⌈(e₁ - 1) / 2⌉ + 1 ≤ 2 * m + 1 ↔ e₁ ≤ ((2 * m + 1 : ℤ) : ℝ) := by
-      rw [show (2 * ⌈(e₁ - 1) / 2⌉ + 1 ≤ 2 * m + 1) ↔ ⌈(e₁ - 1) / 2⌉ ≤ m by omega, Int.ceil_le]
-      push_cast; constructor <;> intro h <;> linarith
-    have b1 : 2 * ⌊e₀ / 2⌋ + 2 ≤ 2 * m + 1 ↔ e₀ < 2 * (m : ℝ) := by
-      rw [show (2 * ⌊e₀ / 2⌋ + 2 ≤ 2 * m + 1) ↔ ⌊e₀ / 2⌋ < m by omega, Int.floor_lt]
-      constructor <;> intro h <;> linarith
-    have b2 : 2 * ⌊(e₁ + 1) / 2⌋ + 1 ≤ 2 * m + 1 ↔ e₁ < ((2 * m + 1 : ℤ) : ℝ) := by
-      rw [show (2 * ⌊(e₁ + 1) / 2⌋ + 1 ≤ 2 * m + 1) ↔ ⌊(e₁ + 1) / 2⌋ < m + 1 by omega,
-        Int.floor_lt]
-      push_cast; constructor <;> intro h <;> linarith
-    rw [min_le_iff, min_le_iff, a1, a2, b1, b2]
-    push_cast at *
-    constructor
-    · constructor
-      · rintro (h | h)
-        · exact ⟨fun h' => absurd h' hne, fun _ => by linarith⟩
-        · exact ⟨fun h' => absurd h' hne, fun _ => h⟩
-      · rintro ⟨-, h⟩; exact Or.inr (h hod)
-    · constructor
-      · rintro (h | h)
-        · exact ⟨fun h' => absurd h' hne, fun _ => by linarith⟩
-        · exact ⟨fun h' => absurd h' hne, fun _ => h⟩
-      · rintro ⟨-, h⟩; exact Or.inr (h hod)
+  have h1 : ⌈e₀ / 2⌉ - 1 ≤ ⌈(e₁ - 1) / 2⌉ := by
+    rw [← Int.ceil_sub_one]; exact Int.ceil_mono (by linarith)
+  have h2 : ⌈(e₁ - 1) / 2⌉ ≤ ⌈e₀ / 2⌉ := Int.ceil_mono (by linarith)
+  have h3 : ⌊e₀ / 2⌋ ≤ ⌊(e₁ + 1) / 2⌋ := Int.floor_mono (by linarith)
+  have h4 : ⌊(e₁ + 1) / 2⌋ ≤ ⌊e₀ / 2⌋ + 1 := by
+    rw [← Int.floor_add_one]; exact Int.floor_mono (by linarith)
+  have A (k : ℤ) : e₀ ≤ 2 * k ↔ ⌈e₀ / 2⌉ ≤ k := by rw [Int.ceil_le, div_le_iff₀' two_pos]
+  have B (k : ℤ) : e₁ ≤ 2 * k + 1 ↔ ⌈(e₁ - 1) / 2⌉ ≤ k := by
+    rw [Int.ceil_le, div_le_iff₀' two_pos, sub_le_iff_le_add]
+  have C (k : ℤ) : e₀ < 2 * k ↔ ⌊e₀ / 2⌋ < k := by rw [Int.floor_lt, div_lt_iff₀' two_pos]
+  have D (k : ℤ) : e₁ < 2 * k + 1 ↔ ⌊(e₁ + 1) / 2⌋ < k + 1 := by
+    rw [Int.floor_lt]; push_cast; constructor <;> intro <;> linarith
+  obtain ⟨m, rfl | rfl⟩ := Int.even_or_odd' d <;> simp [A, B, C, D, parity_simps] <;> omega
