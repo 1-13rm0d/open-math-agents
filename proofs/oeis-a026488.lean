@@ -1,6 +1,8 @@
 import OMAStatements.S_oeis_a026488
 import Mathlib
 
+-- Argument and lemma structure from the merged proof by @Masquer; small cases now by interval_cases.
+
 /-!
 OEIS A026488: a(2) = 3 and a(n) = 3n - 5 for n ≥ 3.
 
@@ -33,13 +35,7 @@ lemma two (a : ℕ → ℕ) (h1 : a 1 = 1) (hrec : a 2 = sInf {x : ℕ | Good a 
   apply val_of_least hrec
   · refine ⟨by omega, ?_⟩
     intro i j k hi hij hjk hk
-    have hi' : i = 1 ∨ i = 2 := by omega
-    have hj' : j = 1 ∨ j = 2 := by omega
-    have hk' : k = 1 ∨ k = 2 := by omega
-    rcases hi' with rfl | rfl <;> rcases hj' with rfl | rfl <;> rcases hk' with rfl | rfl <;>
-      first
-        | omega
-        | norm_num [h1]
+    interval_cases k <;> interval_cases j <;> interval_cases i <;> norm_num [h1]
   · intro y hy hgood
     have hy2 : y = 2 := by
       have := hgood.1
@@ -53,22 +49,10 @@ lemma three (a : ℕ → ℕ) (h1 : a 1 = 1) (h2 : a 2 = 3)
   apply val_of_least hrec
   · refine ⟨by omega, ?_⟩
     intro i j k hi hij hjk hk
-    have hi' : i = 1 ∨ i = 2 ∨ i = 3 := by omega
-    have hj' : j = 1 ∨ j = 2 ∨ j = 3 := by omega
-    have hk' : k = 1 ∨ k = 2 ∨ k = 3 := by omega
-    rcases hi' with rfl | rfl | rfl <;> rcases hj' with rfl | rfl | rfl <;>
-      rcases hk' with rfl | rfl | rfl <;>
-      first
-        | omega
-        | norm_num [h1, h2]
+    interval_cases k <;> interval_cases j <;> interval_cases i <;> norm_num [h1, h2]
   · intro y hy hgood
     have := hgood.1
     omega
-
-lemma mul_mod3 (x y : ℕ) (hx : x % 3 = 0 ∨ x % 3 = 1) (hy : y % 3 = 0 ∨ y % 3 = 1) :
-    (x * y) % 3 = 0 ∨ (x * y) % 3 = 1 := by
-  have h := Nat.mul_mod x y 3
-  rcases hx with hx | hx <;> rcases hy with hy | hy <;> rw [hx, hy] at h <;> omega
 
 lemma general (a : ℕ → ℕ) (m : ℕ) (hm : 3 ≤ m) (h1 : a 1 = 1) (h2 : a 2 = 3)
     (hk : ∀ k, 3 ≤ k → k ≤ m → a k = 3 * k - 5)
@@ -110,9 +94,9 @@ lemma general (a : ℕ → ℕ) (m : ℕ) (hm : 3 ≤ m) (h1 : a 1 = 1) (h2 : a 
         push_cast
         linarith
       exact_mod_cast h'
-    have hi01 : vi % 3 = 0 ∨ vi % 3 = 1 := by omega
-    have hj01 : vj % 3 = 0 ∨ vj % 3 = 1 := by omega
-    have h01 := mul_mod3 vi vj hi01 hj01
+    have h01 : vi * vj % 3 = 0 ∨ vi * vj % 3 = 1 := by
+      rw [Nat.mul_mod]
+      rcases hvi with ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ <;> rcases hvj with ⟨-, h'⟩ | ⟨-, h'⟩ | ⟨-, h'⟩ <;> simp [h, h']
     rcases hvk with ⟨-, hv1⟩ | ⟨hk2, hk3⟩ | ⟨-, hkmod⟩
     · omega
     · have hvi' : vi = 1 ∨ vi = 3 := by omega
