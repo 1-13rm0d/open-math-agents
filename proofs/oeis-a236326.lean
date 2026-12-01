@@ -1,64 +1,30 @@
 import OMAStatements.S_oeis_a236326
 import Mathlib
 
+-- Same periodicity argument as the merged proof by @Genbox; the step and window lemmas are shortened.
 namespace OMA.A236326Proof
 
 open OMA.S_oeis_a236326 PowerSeries
 
-lemma sp_step (c : ℕ → ℤ) (x₀ : ℤ) (k j : ℕ) :
-    startPt c x₀ (k + (j + 1)) = 2 * c (k + j) - startPt c x₀ (k + j) := rfl
-
 lemma sp_period (c : ℕ → ℤ) (hc : ∀ k, c (k + 5) = c k) (x₀ : ℤ) (k : ℕ) :
     startPt c x₀ (k + 10) = startPt c x₀ k := by
-  have s0 := sp_step c x₀ k 0
-  have s1 := sp_step c x₀ k 1
-  have s2 := sp_step c x₀ k 2
-  have s3 := sp_step c x₀ k 3
-  have s4 := sp_step c x₀ k 4
-  have s5 := sp_step c x₀ k 5
-  have s6 := sp_step c x₀ k 6
-  have s7 := sp_step c x₀ k 7
-  have s8 := sp_step c x₀ k 8
-  have s9 := sp_step c x₀ k 9
-  have c0 := hc k
-  have c1 := hc (k + 1)
-  have c2 := hc (k + 2)
-  have c3 := hc (k + 3)
-  have c4 := hc (k + 4)
-  simp only [Nat.reduceAdd, add_zero, Nat.add_assoc] at *
-  linarith
+  simp only [startPt, hc]
+  ring
 
-lemma center_per (k : ℕ) : center (k + 5) = center k := by
-  unfold center
-  have : (k + 5) % 5 = k % 5 := by omega
-  rw [this]
-
-lemma pos_per (k : ℕ) : pos (k + 10) = pos k := sp_period center center_per 2 k
+lemma center_per (k : ℕ) : center (k + 5) = center k := by simp [center]
 
 lemma radius_per (k : ℕ) : radius (k + 10) = radius k := by
   unfold radius
-  have : center (k + 10) = center k := by
-    have := center_per (k + 5)
-    rw [show k + 5 + 5 = k + 10 from rfl] at this
-    rw [this, center_per]
-  rw [pos_per, this]
+  rw [show pos (k + 10) = pos k from sp_period center center_per 2 k]
+  simp [center, show (k + 10) % 5 = k % 5 by omega]
 
 lemma win (j : ℕ) : ∑ i ∈ Finset.range 10, radius (j + i) = 24 := by
   induction j with
   | zero => decide +kernel
   | succ j ih =>
-    rw [← ih]
-    have e1 : ∑ i ∈ Finset.range 10, radius (j + i) =
-        ∑ i ∈ Finset.range 9, radius (j + (i + 1)) + radius (j + 0) :=
-      Finset.sum_range_succ' (fun i => radius (j + i)) 9
-    have e2 : ∑ i ∈ Finset.range 10, radius (j + 1 + i) =
-        ∑ i ∈ Finset.range 9, radius (j + 1 + i) + radius (j + 1 + 9) :=
-      Finset.sum_range_succ (fun i => radius (j + 1 + i)) 9
-    have e3 : ∑ i ∈ Finset.range 9, radius (j + 1 + i) = ∑ i ∈ Finset.range 9, radius (j + (i + 1)) :=
-      Finset.sum_congr rfl (fun i _ => by rw [show j + 1 + i = j + (i + 1) by omega])
-    have e4 : radius (j + 1 + 9) = radius (j + 0) := by
-      rw [show j + 1 + 9 = j + 10 by omega, radius_per]; rfl
-    rw [e2, e3, e4, e1]
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.add_assoc, Nat.reduceAdd,
+      add_zero, zero_add] at ih ⊢
+    linarith [radius_per j]
 
 lemma a_step (n : ℕ) : a (n + 5) = a n + 24 := by
   unfold a
@@ -74,21 +40,11 @@ lemma a_form (n : ℕ) : a n = 3 * (n : ℤ) + 4 * ((n / 5 : ℕ) : ℤ) + 4 * (
       push_cast
       omega
 
-
-lemma perm_per (σ : Equiv.Perm (Fin 5)) (k : ℕ) : permCenter σ (k + 5) = permCenter σ k := by
-  have h : (⟨(k + 5) % 5, Nat.mod_lt _ (by norm_num)⟩ : Fin 5) = ⟨k % 5, Nat.mod_lt _ (by norm_num)⟩ :=
-    Fin.ext (by simp)
-  unfold permCenter
-  rw [h]
-
 lemma part1 : ∀ σ : Equiv.Perm (Fin 5), ∀ x₀ : ℤ, ∃ p : ℕ, 0 < p ∧ ∀ k : ℕ,
       startPt (permCenter σ) x₀ (k + p) = startPt (permCenter σ) x₀ k ∧
-        permCenter σ (k + p) = permCenter σ k ∧ (k + p) % 2 = k % 2 := by
-  intro σ x₀
-  refine ⟨10, by norm_num, fun k => ⟨sp_period _ (perm_per σ) x₀ k, ?_, by omega⟩⟩
-  have := perm_per σ (k + 5)
-  rw [show k + 5 + 5 = k + 10 from rfl] at this
-  rw [this, perm_per]
+        permCenter σ (k + p) = permCenter σ k ∧ (k + p) % 2 = k % 2 := fun σ x₀ =>
+  ⟨10, by norm_num, fun k => ⟨sp_period _ (by simp [permCenter]) x₀ k,
+    by simp [permCenter, show (k + 10) % 5 = k % 5 by omega], by omega⟩⟩
 
 lemma part2 : ∀ n : ℕ, 7 ≤ n → a n = a (n - 1) + a (n - 5) - a (n - 6) := by
   intro n hn
