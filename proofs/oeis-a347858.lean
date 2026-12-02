@@ -5,50 +5,17 @@ namespace OMA.P_oeis_a347858
 
 open Nat
 
-lemma floor_even (m q : ℕ) :
-    6 * m / q + 4 * m / q + 9 * m / q ≤ 18 * m / q + m / q := by
-  have h1 : m / q = 36 * m / q / 36 := by
-    rw [Nat.div_div_eq_div_mul, show 36 * m = m * 36 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h4 : 4 * m / q = 36 * m / q / 9 := by
-    rw [Nat.div_div_eq_div_mul, show 36 * m = 4 * m * 9 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h6 : 6 * m / q = 36 * m / q / 6 := by
-    rw [Nat.div_div_eq_div_mul, show 36 * m = 6 * m * 6 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h9 : 9 * m / q = 36 * m / q / 4 := by
-    rw [Nat.div_div_eq_div_mul, show 36 * m = 9 * m * 4 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h18 : 18 * m / q = 36 * m / q / 2 := by
-    rw [Nat.div_div_eq_div_mul, show 36 * m = 18 * m * 2 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  rw [h1, h4, h6, h9, h18]
-  generalize 36 * m / q = j
-  have hr : j % 36 < 36 := Nat.mod_lt _ (by norm_num)
-  have hjd : j = 36 * (j / 36) + j % 36 := (Nat.div_add_mod j 36).symm
-  generalize j % 36 = r at *
-  generalize j / 36 = t at *
-  subst hjd
-  interval_cases r <;> omega
-
-lemma floor_gen (N Q : ℕ) :
+-- Credit @xor2k: the floor-function argument via `36 * N / Q` and the factorization proof of the
+-- divisibilities are those of the merged proof; here both floor inequalities share one lemma and
+-- both divisibilities one lemma `dvd_gen`.
+lemma floor (N Q : ℕ) : 6 * N / Q + 4 * N / Q + 9 * N / Q ≤ 18 * N / Q + N / Q ∧
     N / Q + 6 * N / Q + 4 * N / Q ≤ 2 * N / Q + 9 * N / Q := by
-  have h1 : N / Q = 36 * N / Q / 36 := by
-    rw [Nat.div_div_eq_div_mul, show 36 * N = N * 36 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h2 : 2 * N / Q = 36 * N / Q / 18 := by
-    rw [Nat.div_div_eq_div_mul, show 36 * N = 2 * N * 18 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h4 : 4 * N / Q = 36 * N / Q / 9 := by
-    rw [Nat.div_div_eq_div_mul, show 36 * N = 4 * N * 9 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h6 : 6 * N / Q = 36 * N / Q / 6 := by
-    rw [Nat.div_div_eq_div_mul, show 36 * N = 6 * N * 6 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h9 : 9 * N / Q = 36 * N / Q / 4 := by
-    rw [Nat.div_div_eq_div_mul, show 36 * N = 9 * N * 4 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  rw [h1, h2, h4, h6, h9]
+  have h (c d : ℕ) (e : c * d = 36) : c * N / Q = 36 * N / Q / d := by
+    rw [Nat.div_div_eq_div_mul, ← e, show c * d * N = c * N * d by ring,
+      Nat.mul_div_mul_right _ _ (Nat.pos_of_ne_zero (by rintro rfl; simp at e))]
+  have h1 := h 1 36 rfl
+  rw [one_mul] at h1
+  rw [h1, h 2 18 rfl, h 4 9 rfl, h 6 6 rfl, h 9 4 rfl, h 18 2 rfl]
   generalize 36 * N / Q = j
   have hr : j % 36 < 36 := Nat.mod_lt _ (by norm_num)
   have hjd : j = 36 * (j / 36) + j % 36 := (Nat.div_add_mod j 36).symm
@@ -70,7 +37,7 @@ lemma floor_odd (k q : ℕ) :
   have h9 : (9 * k + 4) / q = 9 * (2 * k + 1) / (2 * q) := by
     rw [show 9 * (2 * k + 1) = 2 * (9 * k + 4) + 1 by ring, ← Nat.div_div_eq_div_mul]; congr 1; omega
   rw [h1, h2, h4, h6, h9]
-  exact floor_gen (2 * k + 1) (2 * q)
+  exact (floor (2 * k + 1) (2 * q)).2
 
 lemma fact_val (p n B : ℕ) (hp : p.Prime) (h : n < B) :
     (n !).factorization p = ∑ i ∈ Finset.Ico 1 B, n / p ^ i := by
@@ -82,8 +49,8 @@ lemma fmul (a b p : ℕ) (ha : a ≠ 0) (hb : b ≠ 0) :
     (a * b).factorization p = a.factorization p + b.factorization p := by
   rw [Nat.factorization_mul ha hb]; rfl
 
-lemma dvd_even (m : ℕ) :
-    (6 * m)! * (4 * m)! * (9 * m)! ∣ (18 * m)! * (m)! := by
+lemma dvd_gen (a b c d e : ℕ) (hf : ∀ q, a / q + b / q + c / q ≤ d / q + e / q) :
+    a ! * b ! * c ! ∣ d ! * e ! := by
   have f := Nat.factorial_ne_zero
   rw [← Nat.factorization_le_iff_dvd (by positivity) (by positivity)]
   intro p
@@ -91,38 +58,20 @@ lemma dvd_even (m : ℕ) :
   · rw [fmul _ _ p (mul_ne_zero (f _) (f _)) (f _),
       fmul _ _ p (f _) (f _),
       fmul _ _ p (f _) (f _)]
-    rw [fact_val p _ (18 * m + 1) hp (by omega),
-      fact_val p _ (18 * m + 1) hp (by omega),
-      fact_val p _ (18 * m + 1) hp (by omega),
-      fact_val p _ (18 * m + 1) hp (by omega),
-      fact_val p _ (18 * m + 1) hp (by omega)]
+    rw [fact_val p a (a + b + c + d + e + 1) hp (by omega),
+      fact_val p b (a + b + c + d + e + 1) hp (by omega),
+      fact_val p c (a + b + c + d + e + 1) hp (by omega),
+      fact_val p d (a + b + c + d + e + 1) hp (by omega),
+      fact_val p e (a + b + c + d + e + 1) hp (by omega)]
     simp only [← Finset.sum_add_distrib]
-    exact Finset.sum_le_sum (fun i _ => floor_even m (p ^ i))
-  · simp [Nat.factorization_eq_zero_of_not_prime _ hp]
-
-lemma dvd_odd (k : ℕ) :
-    (k)! * (6 * k + 3)! * (4 * k + 2)! ∣ (2 * k + 1)! * (9 * k + 4)! := by
-  have f := Nat.factorial_ne_zero
-  rw [← Nat.factorization_le_iff_dvd (by positivity) (by positivity)]
-  intro p
-  by_cases hp : p.Prime
-  · rw [fmul _ _ p (mul_ne_zero (f _) (f _)) (f _),
-      fmul _ _ p (f _) (f _),
-      fmul _ _ p (f _) (f _)]
-    rw [fact_val p _ (9 * k + 5) hp (by omega),
-      fact_val p _ (9 * k + 5) hp (by omega),
-      fact_val p _ (9 * k + 5) hp (by omega),
-      fact_val p _ (9 * k + 5) hp (by omega),
-      fact_val p _ (9 * k + 5) hp (by omega)]
-    simp only [← Finset.sum_add_distrib]
-    exact Finset.sum_le_sum (fun i _ => floor_odd k (p ^ i))
+    exact Finset.sum_le_sum (fun i _ => hf (p ^ i))
   · simp [Nat.factorization_eq_zero_of_not_prime _ hp]
 
 lemma odd_fact (j : ℕ) : (2 * j + 1)! = (2 * j + 1)‼ * (2 ^ j * j !) := by
   rw [Nat.factorial_eq_mul_doubleFactorial, Nat.doubleFactorial_two_mul]
 
 lemma a_even (m : ℕ) : ∃ z : ℤ, OMA.S_oeis_a347858.a (2 * m) = (z : ℝ) := by
-  obtain ⟨c, hc⟩ := dvd_even m
+  obtain ⟨c, hc⟩ := dvd_gen _ _ _ _ _ fun q => (floor m q).1
   refine ⟨(c : ℤ), ?_⟩
   unfold OMA.S_oeis_a347858.a
   have e0 : (9 * ((2 * m : ℕ) : ℝ) + 1) = ((18 * m : ℕ) : ℝ) + 1 := by push_cast; ring
@@ -139,7 +88,7 @@ lemma a_even (m : ℕ) : ∃ z : ℤ, OMA.S_oeis_a347858.a (2 * m) = (z : ℝ) :
   rw [hc']; ring
 
 lemma a_odd (k : ℕ) : ∃ z : ℤ, OMA.S_oeis_a347858.a (2 * k + 1) = (z : ℝ) := by
-  obtain ⟨c, hc⟩ := dvd_odd k
+  obtain ⟨c, hc⟩ := dvd_gen _ _ _ _ _ (floor_odd k)
   refine ⟨(2 ^ (16 * k + 8) * c : ℕ), ?_⟩
   unfold OMA.S_oeis_a347858.a
   have e0 : (9 * ((2 * k + 1 : ℕ) : ℝ) + 1) = ((18 * k + 9 : ℕ) : ℝ) + 1 := by
