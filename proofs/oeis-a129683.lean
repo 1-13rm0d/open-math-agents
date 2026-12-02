@@ -10,16 +10,12 @@ linear differential equation c1 F' + c0 F = 0 with polynomial coefficients. A po
 combination of this equation and its derivative is a second order equation whose coefficient of
 a power of x, written through a(n) = n! [x^n] F, is the recurrence. -/
 
+-- Shortened: the recurrence is already the coefficient of x^(n-1) in the first-order equation of `key`,
+-- so the second-order equation (`key2`, `keyC`, `rel`, `relE0`, `relE1`) is not needed.
+
 namespace A129683Aux
 
 open PowerSeries
-
-theorem cnum (n : ℕ) [n.AtLeastTwo] :
-    constantCoeff (OfNat.ofNat n : ℚ⟦X⟧) = (OfNat.ofNat n : ℚ) := map_ofNat constantCoeff n
-
-theorem dnum (n : ℕ) [n.AtLeastTwo] : derivative ℚ (OfNat.ofNat n : ℚ⟦X⟧) = 0 := by
-  rw [← Nat.cast_ofNat (R := ℚ⟦X⟧)]
-  exact Derivation.map_natCast _ n
 
 set_option maxHeartbeats 4000000 in
 theorem key (S G : ℚ⟦X⟧) (hS : S * (1 - 2 * X) = 2 * X)
@@ -31,7 +27,9 @@ theorem key (S G : ℚ⟦X⟧) (hS : S * (1 - 2 * X) = 2 * X)
   have hsub : HasSubst S := HasSubst.of_constantCoeff_zero' hS0
   have hE : derivative ℚ ((PowerSeries.exp ℚ).subst S) = (PowerSeries.exp ℚ).subst S * derivative ℚ S := by
     rw [derivative_subst hsub, derivative_exp]
-  have d2 : derivative ℚ (2 : ℚ⟦X⟧) = 0 := dnum 2
+  have d2 : derivative ℚ (2 : ℚ⟦X⟧) = 0 := by
+    rw [← Nat.cast_ofNat (R := ℚ⟦X⟧)]
+    exact Derivation.map_natCast _ 2
   have hL1 : derivative ℚ (S * (1 - 2 * X : ℚ⟦X⟧)) = derivative ℚ S * (1 - 2 * X) + S * (-2) := by
     simp [Derivation.leibniz, d2]
     ring
@@ -61,92 +59,23 @@ theorem key (S G : ℚ⟦X⟧) (hS : S * (1 - 2 * X) = 2 * X)
   have h2 := (mul_eq_zero.mp hfull).resolve_left hM
   linear_combination h2
 
-set_option maxHeartbeats 4000000 in
-theorem key2 (S G : ℚ⟦X⟧) (hS : S * (1 - 2 * X) = 2 * X)
-    (hG : G * (1 - 2 * X) = (1) * (PowerSeries.exp ℚ).subst S) :
-    (X ^ 2 - 4 * X ^ 3 + 4 * X ^ 4) * derivative ℚ (derivative ℚ G) + (-8 * X ^ 2 + 12 * X ^ 3) * derivative ℚ G + (4 * X ^ 2) * G = 0 := by
-  have h := key S G hS hG
-  have d4 : derivative ℚ (4 : ℚ⟦X⟧) = 0 := dnum 4
-  have hL : derivative ℚ ((-1 + 4 * X - 4 * (X * X) : ℚ⟦X⟧) * derivative ℚ G + (4 - 4 * X : ℚ⟦X⟧) * G) =
-      (4 - 8 * X) * derivative ℚ G + (-1 + 4 * X - 4 * X ^ 2) * derivative ℚ (derivative ℚ G) + (-4) * G + (4 - 4 * X) * derivative ℚ G := by
-    simp [Derivation.leibniz, d4]
-    ring
-  have h2 : (-1 + 4 * X - 4 * (X * X) : ℚ⟦X⟧) * derivative ℚ G + (4 - 4 * X : ℚ⟦X⟧) * G = 0 := by linear_combination h
-  have hd : (4 - 8 * X) * derivative ℚ G + (-1 + 4 * X - 4 * X ^ 2) * derivative ℚ (derivative ℚ G) + (-4) * G + (4 - 4 * X) * derivative ℚ G = 0 := by
-    rw [← hL, h2, map_zero]
-  linear_combination (-X ^ 2) * hd + (0) * h
-
-set_option maxHeartbeats 4000000 in
-theorem keyC (S G : ℚ⟦X⟧) (hS : S * (1 - 2 * X) = 2 * X)
-    (hG : G * (1 - 2 * X) = (1) * (PowerSeries.exp ℚ).subst S) :
-    derivative ℚ (derivative ℚ G) * X * X * C 1 + derivative ℚ (derivative ℚ G) * X * X * X * C (-4) +
-      derivative ℚ (derivative ℚ G) * X * X * X * X * C 4 + derivative ℚ G * X * X * C (-8) +
-      derivative ℚ G * X * X * X * C 12 + G * X * X * C 4 =
-      0 := by
-  have h := key2 S G hS hG
-  simp only [map_ofNat, map_neg, map_one]
-  linear_combination h
-
-set_option maxHeartbeats 4000000 in
-theorem rel (S G : ℚ⟦X⟧) (hS : S * (1 - 2 * X) = 2 * X)
-    (hG : G * (1 - 2 * X) = (1) * (PowerSeries.exp ℚ).subst S) (m : ℕ) :
-    1 * ((m : ℚ) + 4) * ((m : ℚ) + 3) * coeff (m + 1 + 1 + 1 + 1) G + (-4) * ((m : ℚ) + 3) * ((m : ℚ) + 2) * coeff (m + 1 + 1 + 1) G +
-      4 * ((m : ℚ) + 2) * ((m : ℚ) + 1) * coeff (m + 1 + 1) G + (-8) * ((m : ℚ) + 3) * coeff (m + 1 + 1 + 1) G +
-      12 * ((m : ℚ) + 2) * coeff (m + 1 + 1) G + 4 * coeff (m + 1 + 1) G = 0 := by
-  have h := congrArg (coeff (m + 1 + 1 + 1 + 1)) (keyC S G hS hG)
-  simp only [map_add, PowerSeries.coeff_mul_C, PowerSeries.coeff_succ_mul_X, coeff_derivative,
-    map_zero] at h
-  push_cast at h
-  linear_combination h
-
-set_option maxHeartbeats 4000000 in
-theorem relE0 (S G : ℚ⟦X⟧) (hS : S * (1 - 2 * X) = 2 * X)
-    (hG : G * (1 - 2 * X) = (1) * (PowerSeries.exp ℚ).subst S) :
-    2 * coeff (0 + 1 + 1) G + (-8) * coeff (0 + 1) G +
-      4 * coeff (0) G = 0 := by
-  have h := congrArg (coeff (0 + 1 + 1)) (keyC S G hS hG)
-  simp only [map_add, PowerSeries.coeff_mul_C, PowerSeries.coeff_succ_mul_X, coeff_derivative,
-    map_zero, PowerSeries.coeff_zero_mul_X] at h
-  push_cast at h
-  linear_combination h
-
-set_option maxHeartbeats 4000000 in
-theorem relE1 (S G : ℚ⟦X⟧) (hS : S * (1 - 2 * X) = 2 * X)
-    (hG : G * (1 - 2 * X) = (1) * (PowerSeries.exp ℚ).subst S) :
-    6 * coeff (0 + 1 + 1 + 1) G + (-8) * coeff (0 + 1 + 1) G +
-      (-16) * coeff (0 + 1 + 1) G + 12 * coeff (0 + 1) G +
-      4 * coeff (0 + 1) G = 0 := by
-  have h := congrArg (coeff (0 + 1 + 1 + 1)) (keyC S G hS hG)
-  simp only [map_add, PowerSeries.coeff_mul_C, PowerSeries.coeff_succ_mul_X, coeff_derivative,
-    map_zero, PowerSeries.coeff_zero_mul_X] at h
-  push_cast at h
-  linear_combination h
 
 end A129683Aux
 
 set_option maxHeartbeats 4000000 in
+open PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a129683.main := by
   intro R F hR hF n hn
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 + 1 := ⟨n - 2, by omega⟩
-  have e1 : m + 1 + 1 - 1 = m + 1 := rfl
-  have e2 : m + 1 + 1 - 2 = m := rfl
-  rw [e1, e2]
-  unfold OMA.S_oeis_a129683.a
-  cases m with
-  | zero =>
-    have r := A129683Aux.relE0 R F hR hF
-    simp only [Nat.factorial_succ, Nat.factorial_zero]
-    push_cast
-    linear_combination (1 : ℚ) * r
-  | succ m =>
-    cases m with
-    | zero =>
-      have r := A129683Aux.relE1 R F hR hF
-      simp only [Nat.factorial_succ, Nat.factorial_zero]
-      push_cast
-      linear_combination (1 : ℚ) * r
-    | succ m =>
-      have r := A129683Aux.rel R F hR hF m
-      simp only [Nat.factorial_succ]
-      push_cast
-      linear_combination (((m : ℚ) + 1) * ((m : ℚ) + 2) * (m.factorial : ℚ)) * r
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
+  have r : -((m : ℚ) + 2) * coeff (m + 2) F + 4 * ((m : ℚ) + 2) * coeff (m + 1) F -
+      4 * ((m : ℚ) + 1) * coeff m F = 0 := by
+    have h : C (-1) * derivative ℚ F + C 4 * (X * derivative ℚ F) + C (-4) * (X * (X * derivative ℚ F)) +
+        C 4 * F + C (-4) * (X * F) = 0 := by
+      simp only [map_ofNat, map_neg, map_one]
+      linear_combination A129683Aux.key R F hR hF
+    have h := congrArg (coeff (m + 1)) h
+    rcases m with _ | m <;> simp [coeff_succ_X_mul, coeff_derivative] at h ⊢ <;> linear_combination h
+  simp only [OMA.S_oeis_a129683.a, Nat.factorial_succ, show m + 2 - 1 = m + 1 from rfl,
+    show m + 2 - 2 = m from rfl]
+  push_cast
+  linear_combination (-((m : ℚ) + 1) * m.factorial) * r
