@@ -26,17 +26,13 @@ private theorem series_eq :
       1 - X^2 - X^8 + X^10 := by ring
   have num : (-(9 * X ^ 13 + 9 * X ^ 12 - 12 * X ^ 11 - 13 * X ^ 10 - 12 * X ^ 9 - 5 * X ^ 8 -
         3 * X ^ 7 - 3 * X ^ 6 - 9 * X ^ 5 - 6 * X ^ 4 - 6 * X ^ 3 - 5 * X ^ 2 - 3 * X - 1) : PowerSeries ℤ) =
-    C (1 : ℤ) * (X : PowerSeries ℤ)^0 + C (3 : ℤ) * (X : PowerSeries ℤ)^1 + C (5 : ℤ) * (X : PowerSeries ℤ)^2 + C (6 : ℤ) * (X : PowerSeries ℤ)^3 + C (6 : ℤ) * (X : PowerSeries ℤ)^4 + C (9 : ℤ) * (X : PowerSeries ℤ)^5 + C (3 : ℤ) * (X : PowerSeries ℤ)^6 + C (3 : ℤ) * (X : PowerSeries ℤ)^7 + C (5 : ℤ) * (X : PowerSeries ℤ)^8 + C (12 : ℤ) * (X : PowerSeries ℤ)^9 + C (13 : ℤ) * (X : PowerSeries ℤ)^10 + C (12 : ℤ) * (X : PowerSeries ℤ)^11 + C (-9 : ℤ) * (X : PowerSeries ℤ)^12 + C (-9 : ℤ) * (X : PowerSeries ℤ)^13 := by simp; ring
+    C 1 * X ^ 0 + C 3 * X ^ 1 + C 5 * X ^ 2 + C 6 * X ^ 3 + C 6 * X ^ 4 + C 9 * X ^ 5 + C 3 * X ^ 6 + C 3 * X ^ 7 + C 5 * X ^ 8 + C 12 * X ^ 9 + C 13 * X ^ 10 + C 12 * X ^ 11 + C (-9) * X ^ 12 + C (-9) * X ^ 13 := by simp; ring
   rw [den,num]
   refine PowerSeries.ext fun n => ?_
   simp only [mul_add, mul_sub, mul_one, map_add, map_sub, coeff_mul_X_pow', coeff_mk, coeff_C]
   by_cases h : n ≤ 13
   · interval_cases n <;> norm_num [a, inc]
   · have hr := recurrent n (by omega)
-    have h2 : 2 ≤ n := by omega
-    have h8 : 8 ≤ n := by omega
-    have h10 : 10 ≤ n := by omega
-    simp only [if_pos h2, if_pos h8, if_pos h10]
     have hb : ∀ k ≤ 13, n-k ≠ 0 := by omega
     simp (disch := omega) only [hb, if_false, add_zero, if_pos]
     omega

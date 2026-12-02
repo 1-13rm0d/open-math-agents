@@ -19,46 +19,21 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a387319.main := by
     rw [hk, show c * g = g * c by ring, Nat.mul_mod_mul_left]
     have hg' : (g : ℚ) ≠ 0 := by exact_mod_cast hg.ne'
     rw [Nat.cast_mul, Nat.cast_mul, mul_div_mul_left _ _ hg']
+  -- argument of the merged proof by @agchua: p divides a * b * (q1 - q2), hence q1 - q2,
+  -- so a * b divides 2 * (b - a), which is too small
   have aux : ∀ p a b q1 q2 r1 r2 : ℕ, p.Prime → 3 ≤ a → a < b → b < p →
       a * q1 + r1 = 2 * p → b * q2 + r2 = 2 * p → r1 * b = r2 * a → False := by
     intro p a b q1 q2 r1 r2 hp ha hab hbp E1 E2 E3
-    have Z1 : (a : ℤ) * q1 + r1 = 2 * p := by exact_mod_cast E1
-    have Z2 : (b : ℤ) * q2 + r2 = 2 * p := by exact_mod_cast E2
-    have Z3 : (r1 : ℤ) * b = r2 * a := by exact_mod_cast E3
-    have hZ : (a : ℤ) * b * ((q1 : ℤ) - q2) = (p : ℤ) * (2 * ((b : ℤ) - a)) := by
-      linear_combination (b : ℤ) * Z1 - (a : ℤ) * Z2 - Z3
-    have hpZ : Prime (p : ℤ) := Nat.prime_iff_prime_int.mp hp
-    have hpa : ¬ (p : ℤ) ∣ (a : ℤ) := by
-      intro h
-      have h' : p ∣ a := Int.natCast_dvd_natCast.mp h
-      have := Nat.le_of_dvd (by omega) h'
-      omega
-    have hpb : ¬ (p : ℤ) ∣ (b : ℤ) := by
-      intro h
-      have h' : p ∣ b := Int.natCast_dvd_natCast.mp h
-      have := Nat.le_of_dvd (by omega) h'
-      omega
-    have hdvd : (p : ℤ) ∣ (a : ℤ) * b * ((q1 : ℤ) - q2) := Dvd.intro _ hZ.symm
-    obtain ⟨t, ht⟩ : (p : ℤ) ∣ ((q1 : ℤ) - q2) := by
-      rcases hpZ.dvd_or_dvd hdvd with h | h
-      · rcases hpZ.dvd_or_dvd h with h' | h'
-        · exact absurd h' hpa
-        · exact absurd h' hpb
-      · exact h
-    have hp0 : (p : ℤ) ≠ 0 := by exact_mod_cast hp.ne_zero
-    have hk : (a : ℤ) * b * t = 2 * ((b : ℤ) - a) := by
-      apply mul_left_cancel₀ hp0
-      rw [ht] at hZ
-      linear_combination hZ
-    have ha3 : (3 : ℤ) ≤ a := by exact_mod_cast ha
-    have hab' : (a : ℤ) < b := by exact_mod_cast hab
-    have hab0 : (0 : ℤ) ≤ (a : ℤ) * b := by positivity
-    rcases le_or_gt t 0 with ht0 | ht0
-    · have h1 : 0 ≤ (a : ℤ) * b * (-t) := mul_nonneg hab0 (by linarith)
-      linarith
-    · have h1 : (a : ℤ) * b * 1 ≤ (a : ℤ) * b * t := mul_le_mul_of_nonneg_left (by omega) hab0
-      have h2 : (3 : ℤ) * b ≤ (a : ℤ) * b := mul_le_mul_of_nonneg_right ha3 (by positivity)
-      linarith
+    zify at *
+    have hZ : (a : ℤ) * b * (q1 - (q2 : ℤ)) = p * (2 * (b - (a : ℤ))) := by
+      linear_combination (b : ℤ) * E1 - (a : ℤ) * E2 - E3
+    have hpZ := Nat.prime_iff_prime_int.mp hp
+    rcases hpZ.dvd_or_dvd (Dvd.intro _ hZ.symm) with h | ⟨t, ht⟩
+    · rcases hpZ.dvd_or_dvd h with h | h <;> have := Int.le_of_dvd (by omega) h <;> omega
+    · have hk : (a : ℤ) * b * t = 2 * (b - a) :=
+        mul_left_cancel₀ (by exact_mod_cast hp.ne_zero : (p : ℤ) ≠ 0) (by rw [ht] at hZ; linear_combination hZ)
+      have := mul_pos (by omega : (0 : ℤ) < a) (by omega : (0 : ℤ) < b)
+      rcases le_or_gt t 0 with h | h <;> nlinarith
   refine ⟨?_, ?_⟩
   · intro k hk hnp h4 h8 h10 h25
     by_cases h3 : 3 ∣ k
